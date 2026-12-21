@@ -1,170 +1,79 @@
-# Hands-On Learning Lab: plan for building the website
+# The Curiosity Canvas — Learning Lab
 
-This plan walks you through putting your educational projects on a free public website. The folder already contains everything the site needs. You don't need to write any code. You just test it, upload it, and add new projects over time.
+A static, browser-based collection of interactive maths, science, logic and AI-literacy activities for children and families.
 
----
+## How the site works
 
-## 1. What you are building
+- `index.html` is the project catalogue and homepage.
+- `projects.js` contains the site settings and the project registry used to render cards and filters.
+- `projects/<project-folder>/index.html` contains an individual interactive activity and its parent guide.
+- `assets/progress.js` stores completed steps and the last viewed step in the visitor's browser using local storage.
+- `projects/_template/index.html` is the starting point for new projects.
+- `scripts/validate-projects.js` checks the registry, project files and progress identifiers.
 
-A **static website**: plain HTML files with no server, database or login. That keeps it free to host, fast and safe for kids.
+There is no account or server-side progress database. Progress remains in the browser on the device where the activity is used. Clearing browser data or switching devices may remove or hide saved progress.
 
-```
-Home page (index.html)
- ├─ Search box + Grade / Subject filters
- ├─ Project cards with a progress bar ("3 of 11 steps done")
- └─ Each card opens a project page:
-      ├─ Interactive activity (e.g. the 3D Fraction Town)
-      ├─ Step-by-step parent guide: Do / Ask / Explain / Listen for / If stuck
-      ├─ "Mark step done" button that saves progress in the browser
-      └─ Print parent guide button
-```
+## Run locally
 
-## 2. Files and what each one does
+From the repository root, start a local web server:
 
-```
-learning-lab/
-├─ index.html                          Home page. You normally never edit this.
-├─ projects.js                         Site name + LIST OF PROJECTS. Edit this to add projects.
-├─ README.md                           This plan
-├─ assets/
-│   └─ progress.js                     Saves "steps done" in the visitor's browser
-└─ projects/
-    ├─ young learners-fraction-town/
-    │   ├─ index.html                  The 3D Fraction Town project + parent guide
-    │   └─ thumb.svg                   Picture shown on the home page card
-    └─ _template/
-        └─ index.html                  Copy this to start a new project
+```sh
+python3 -m http.server 8000
 ```
 
-**How progress tracking works:** when a parent clicks "Mark step done", the site saves it in that browser's local storage. Nothing is sent anywhere, and there are no accounts. If they use a different device or clear the browser, their progress starts fresh.
+Open [http://localhost:8000](http://localhost:8000). A local server is recommended over opening files directly, especially for activities that load external libraries.
 
----
+## Add a project
 
-## 3. Phase 1: Test on your computer (10 min)
+1. Copy `projects/_template/` to a new folder under `projects/`.
+2. Set the page's `PROJECT.slug` to the same stable identifier used in the registry. Use a lowercase slug such as `shape-garden`.
+3. Update the project title, subtitle, activity, parent-guide steps and print guide.
+4. Add an entry to `window.PROJECTS` in `projects.js`. Set `slug`, `path`, and `thumb` to match the new folder and files. Keep `steps` equal to the number of parent-guide steps.
+5. Run the validation script and test the activity on desktop and mobile.
 
-1. Unzip `learning-lab.zip`.
-2. Double-click `index.html`. The home page should open in your browser.
-3. Click the **Our Fraction Town** card and check these things:
-   - The 3D town appears. It needs internet because the 3D library loads online.
-   - Clicking "Mark step done" puts a green tick on that step.
-   - Going back with **← All projects** shows the progress bar on the card.
-4. If progress doesn't save (Safari sometimes blocks this for local files), run a mini web server instead. On a Mac, open Terminal and type:
-   ```
-   cd ~/Downloads/learning-lab      (or wherever you unzipped it)
-   python3 -m http.server 8000
-   ```
-   Then open http://localhost:8000 in your browser. Press Ctrl+C in Terminal to stop it.
+Example registry entry:
 
----
+```js
+{
+  slug: "shape-garden",
+  title: "Shape Garden",
+  grade: "All ages",
+  subject: "Math",
+  topic: "2D shapes",
+  description: "Find and compare shapes in a garden.",
+  path: "projects/shape-garden/index.html",
+  thumb: "projects/shape-garden/thumb.svg",
+  steps: 5,
+  minutes: 20,
+  tags: ["Shapes", "Explore", "Parent guide"]
+}
+```
 
-## 4. Phase 2: Put it online for free (15–20 min)
+## Validate project registration
 
-Pick **one** option. Option A is recommended because updating the site later is easy.
+Run:
 
-### Option A: GitHub Pages (recommended)
-1. Create a free account at https://github.com.
-2. Click **+ → New repository**.
-   - Name: `learning-lab`. This becomes part of your web address.
-   - Visibility: **Public**. Free Pages hosting needs a public repository.
-   - Tick **Add a README**, then click **Create repository**.
-3. In the repository, click **Add file → Upload files**. Drag **everything inside** the `learning-lab` folder into the upload box: `index.html`, `projects.js`, `assets`, `projects`. Don't drag the outer folder itself.
-4. Click **Commit changes**.
-5. Go to **Settings → Pages**.
-   - Source: **Deploy from a branch**
-   - Branch: **main**, folder **/ (root)**, then **Save**
-6. Wait 1–2 minutes and refresh. GitHub shows your link: `https://YOUR-USERNAME.github.io/learning-lab/`
-7. Open the link on your phone and your computer to check it works.
+```sh
+node scripts/validate-projects.js
+```
 
-**To update later:** open the file on GitHub, click the pencil icon, edit and commit. Or use **Upload files** again to replace files. The site updates in about a minute.
+The validator checks that every registered project page exists, that the embedded project slug matches the registry (including the legacy `All ages-` alias still present in older pages), and that registered step counts match the page's guide data where it can be detected.
 
-### Option B: Netlify Drop (fastest, no account needed to try)
-1. Go to https://app.netlify.com/drop
-2. Drag the whole `learning-lab` folder onto the page.
-3. You get a link straight away, such as `random-name.netlify.app`.
-4. Create a free account to keep the site permanently and rename it (Site settings → Change site name).
-5. **To update:** drag the updated folder onto the site's **Deploys** tab.
+## Progress tracking
 
-### Option C: Cloudflare Pages
-This works the same way as Netlify: go to Workers & Pages → Create → Pages → Upload assets.
+The homepage registry currently uses `grade2-...` identifiers while older project pages use `All ages-...`. The shared progress helper now normalises both forms to one canonical key and migrates older saved entries when possible. This means the homepage and project page can display the same progress without rewriting every existing project page.
 
----
+Progress is local to the visitor's browser. It is not synchronised across devices and is not sent to a server.
 
-## 5. Phase 3 (optional): Your own web address
+## Before publishing changes
 
-1. Buy a domain, such as `handsonlearninglab.in`, from any registrar (GoDaddy, Namecheap, Cloudflare, etc.).
-2. **For GitHub Pages:**
-   - In Settings → Pages → Custom domain, type your domain and click Save.
-   - At your registrar, add these DNS records:
-     - Four **A** records for `@` pointing to `185.199.108.153`, `185.199.109.153`, `185.199.110.153` and `185.199.111.153`
-     - One **CNAME** record for `www` pointing to `YOUR-USERNAME.github.io`
-   - After the DNS updates (a few minutes up to 24 hours), tick **Enforce HTTPS**.
-3. **For Netlify:** go to Domain management → Add a domain and follow the on-screen DNS steps.
+- Open the homepage and test search, subject filters and project cards.
+- Open each project and test its main activity, parent-guide navigation and print view.
+- Confirm that progress updates on both the project page and homepage.
+- Test narrow mobile widths and keyboard navigation.
+- Check external dependencies and provide a useful fallback if an activity cannot load.
+- Avoid collecting children's personal information. Do not add child accounts, public profiles or chat without a careful privacy and safety review.
 
----
+## Hosting
 
-## 6. Phase 4: Add a new project (about 30–60 min each)
-
-1. **Copy the template.** Duplicate `projects/_template` and rename it with lowercase letters and dashes, e.g. `projects/young learners-shapes-park`.
-2. **Edit the new `index.html`:**
-   - At the top of the script, set `PROJECT.slug` to match the folder name, then set the title and subtitle.
-   - Write the steps in `STEPS`. Each step has: title, goal, show, ask (a list), explain, look, stuck.
-   - Put the activity inside `<div id="activity">`. It can be a picture, an embedded video, or a 3D model you ask Claude to make.
-3. **Add a card picture (optional).** Save an image as `thumb.svg` or `thumb.png` in the project folder. If you skip this, the site makes a coloured card automatically.
-4. **Register the project in `projects.js`.** Copy the existing entry and change `slug`, `title`, `grade`, `subject`, `topic`, `description`, `path` (must end in `/index.html`), `thumb`, `steps` (must equal the number of steps) and `minutes`.
-5. **Test locally** (Phase 1), then **upload** the new folder and the updated `projects.js` (Phase 2).
-
-New grades and subjects appear in the home page filters automatically.
-
-**Tip:** you can ask Claude to "make a new project for this school sheet using the _template format". Then just drop the result into the folder.
-
----
-
-## 7. Checklist before making it public
-
-**Privacy and child safety**
-- [ ] No student names, roll numbers, group lists, photos of children or school addresses anywhere on the site.
-- [ ] Don't upload the school's circulars or PDFs. Write the activity in your own words, as the Fraction Town page does.
-- [ ] No comment boxes, chat or sign-up forms. This avoids collecting children's data.
-- [ ] If you add visitor statistics later, use a privacy-friendly tool that doesn't use cookies (e.g. Plausible, GoatCounter or Cloudflare Web Analytics).
-
-**Content quality**
-- [ ] The maths and science in every step are correct, and the expected answers match the model.
-- [ ] Language suits the grade: short sentences, plain words.
-- [ ] Each project works on a phone, a tablet and a laptop.
-- [ ] The printed guide looks right (use Print → Save as PDF to preview it).
-
-**Footer / about**
-- [ ] Add a line such as: "Made by a parent for home practice. Not affiliated with any school." You can change the footer text in `projects.js`.
-
----
-
-## 8. Keeping it running
-
-| When | What to do |
-|---|---|
-| Each new project | Follow Phase 4, test on a phone, upload |
-| Monthly | Open every project once to check the 3D models still load |
-| Before big changes | Download a copy of the site (GitHub: Code → Download ZIP) as a backup |
-| Each school term | Add that term's projects; group them by grade in `projects.js` |
-
----
-
-## 9. Troubleshooting
-
-| Problem | Fix |
-|---|---|
-| The 3D town is blank | You need internet, because the 3D library loads from cdnjs.cloudflare.com. Try Chrome. |
-| Progress isn't saved | Private/incognito mode doesn't keep it. Safari with local files: use the Phase 1 server. |
-| "404" on GitHub Pages | Check that `index.html` is at the top level of the repository, not inside a subfolder. Web links are case-sensitive, so folder names must match `projects.js` exactly. |
-| Changes don't show | Wait 1–2 minutes, then hard-refresh (Cmd+Shift+R on Mac). |
-| A new project isn't on the home page | Check for a missing comma between entries in `projects.js`. |
-
----
-
-## 10. Ideas for later
-
-- **More projects:** shapes, time and clocks, money, measurement, plants and animals.
-- **"Grown-up tips" page:** how to use the guides and how long to spend per session.
-- **Printable worksheets:** one A4 practice sheet per project.
-- **Languages:** add Hindi or Marathi versions of the explanations.
-- **Home-page difficulty badge:** Starter / Explorer / Challenge.
+This is a static site and can be hosted by GitHub Pages, Netlify, Cloudflare Pages or another static host. Configure the host to publish the repository root, where `index.html` lives.
